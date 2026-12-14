@@ -1,9 +1,12 @@
 export function deferred<T>() {
-  const settled = {
-    resolve(_value: T) {
+  const settled: {
+    resolve: (value: T) => void;
+    reject: (reason: unknown) => void;
+  } = {
+    resolve() {
       throw new Error('deferred is not ready');
     },
-    reject(_reason: unknown) {
+    reject() {
       throw new Error('deferred is not ready');
     },
   };

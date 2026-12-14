@@ -2,7 +2,8 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fetchCurrentWeather } from './api/openMeteo.ts';
 import { deferred } from './test/deferred.ts';
-import type { CurrentSearch, Units } from './types/search.ts';
+import type { CurrentSearch } from './types/search.ts';
+import type { Units } from './types/location.ts';
 import { App } from './App.tsx';
 
 vi.mock('./api/openMeteo.ts', async () => {
