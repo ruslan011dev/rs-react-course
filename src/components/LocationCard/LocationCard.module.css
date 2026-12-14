@@ -1,0 +1,44 @@
+.card {
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow);
+}
+
+.title {
+  margin: 0;
+}
+
+.temp {
+  margin: 0.35rem 0 0.2rem;
+  font-size: 2.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.label {
+  margin: 0 0 0.85rem;
+  color: var(--muted);
+}
+
+.message {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.remove {
+  color: var(--danger);
+}

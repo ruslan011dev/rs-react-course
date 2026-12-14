@@ -1,7 +1,8 @@
 import { useEffect, type Dispatch } from 'react';
-import { fetchCachedWeather, searchErrorMessage } from '../api/openMeteo.ts';
-import { formatTemperature, weatherLabel } from '../formatWeather.ts';
-import type { LocationAction, SavedLocation } from '../types/location.ts';
+import { fetchCachedWeather, searchErrorMessage } from '../../api/openMeteo.ts';
+import { formatTemperature, weatherLabel } from '../../formatWeather.ts';
+import type { LocationAction, SavedLocation } from '../../types/location.ts';
+import styles from './LocationCard.module.css';
 
 interface LocationCardProps {
   location: SavedLocation;
@@ -49,23 +50,21 @@ export function LocationCard({ location, dispatch }: LocationCardProps) {
 
 function LocationCardView({ location, dispatch }: LocationCardProps) {
   return (
-    <li className="saved-card">
-      <h3>{location.name}</h3>
+    <li className={styles.card}>
+      <h3 className={styles.title}>{location.name}</h3>
       {location.weather === undefined ? null : (
         <>
-          <p className="weather-temp">
-            {formatTemperature(location.weather.tempC, location.units)}
-          </p>
-          <p className="weather-label">{weatherLabel(location.weather.code)}</p>
+          <p className={styles.temp}>{formatTemperature(location.weather.tempC, location.units)}</p>
+          <p className={styles.label}>{weatherLabel(location.weather.code)}</p>
         </>
       )}
-      {location.status === 'loading' ? <p className="message">Updating…</p> : null}
+      {location.status === 'loading' ? <p className={styles.message}>Updating…</p> : null}
       {location.status === 'error' ? (
-        <p className="message-error" role="alert">
+        <p className={styles.error} role="alert">
           {location.error}
         </p>
       ) : null}
-      <div className="card-actions">
+      <div className={styles.actions}>
         <button
           type="button"
           disabled={location.status === 'loading'}
@@ -77,7 +76,7 @@ function LocationCardView({ location, dispatch }: LocationCardProps) {
         </button>
         <button
           type="button"
-          className="button-remove"
+          className={styles.remove}
           onClick={() => {
             dispatch({ type: 'remove', id: location.id });
           }}

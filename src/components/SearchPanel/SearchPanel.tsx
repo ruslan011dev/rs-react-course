@@ -1,9 +1,9 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { fetchCurrentWeather, searchErrorMessage } from '../api/openMeteo.ts';
-import type { Status } from '../types/location.ts';
-import type { CityQuery, CurrentSearch } from '../types/search.ts';
-import { SearchBar } from './SearchBar.tsx';
-import { WeatherCard } from './WeatherCard.tsx';
+import { fetchCurrentWeather, searchErrorMessage } from '../../api/openMeteo.ts';
+import type { Status } from '../../types/location.ts';
+import type { CityQuery, CurrentSearch } from '../../types/search.ts';
+import { SearchBar } from '../SearchBar/SearchBar.tsx';
+import { WeatherCard } from '../WeatherCard/WeatherCard.tsx';
 
 interface SearchPanelProps {
   onSave: (current: CurrentSearch) => void;

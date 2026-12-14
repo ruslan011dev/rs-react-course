@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import styles from './ErrorBoundary.module.css';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -28,10 +29,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return this.props.children;
     }
     return (
-      <section role="alert" className="error-fallback">
-        <h2>Something went wrong</h2>
-        <p>{this.state.error.message}</p>
-        <button type="button" className="button-primary" onClick={this.reset}>
+      <section role="alert" className={styles.fallback}>
+        <h2 className={styles.title}>Something went wrong</h2>
+        <p className={styles.message}>{this.state.error.message}</p>
+        <button type="button" className={styles.retry} onClick={this.reset}>
           Try again
         </button>
       </section>

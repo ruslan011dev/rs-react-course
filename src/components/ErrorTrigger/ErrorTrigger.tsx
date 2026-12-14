@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import styles from './ErrorTrigger.module.css';
 
 export function ErrorTrigger() {
   const [shouldThrow, setShouldThrow] = useState(false);
@@ -8,7 +9,7 @@ export function ErrorTrigger() {
   return (
     <button
       type="button"
-      className="test-trigger"
+      className={styles.trigger}
       onClick={() => {
         setShouldThrow(true);
       }}
