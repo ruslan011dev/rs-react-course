@@ -1,20 +1,49 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to fill in
- * the whole Weather Dashboard here — read TASK.md, plan the approach with your
- * assistant, and build it in small, understood steps. Replace this component as
- * you go, and record each decision in CHANGELOG.md.
- */
+import { useCallback } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary/ErrorBoundary.tsx';
+import { ErrorTrigger } from './components/ErrorTrigger/ErrorTrigger.tsx';
+import { SavedLocations } from './components/SavedLocations/SavedLocations.tsx';
+import { SearchPanel } from './components/SearchPanel/SearchPanel.tsx';
+import { useLocalStorage } from './hooks/useLocalStorage.ts';
+import { locationsReducer } from './state/locationsReducer.ts';
+import { parseSavedLocations } from './state/parseSavedLocations.ts';
+import type { LocationAction } from './types/location.ts';
+import type { CurrentSearch } from './types/search.ts';
+import styles from './App.module.css';
+
+const SAVED_LOCATIONS_KEY = 'saved-locations';
+
 export function App() {
+  const [locations, setLocations] = useLocalStorage(SAVED_LOCATIONS_KEY, [], parseSavedLocations);
+  const dispatch = useCallback(
+    (action: LocationAction) => {
+      setLocations((current) => locationsReducer(current, action));
+    },
+    [setLocations],
+  );
+
+  function handleSave(current: CurrentSearch) {
+    dispatch({
+      type: 'add',
+      location: {
+        id: crypto.randomUUID(),
+        name: current.name,
+        latitude: current.latitude,
+        longitude: current.longitude,
+        units: current.units,
+        weather: current.weather,
+        status: 'success',
+      },
+    });
+  }
+
   return (
-    <main>
-      <h1>Weather Dashboard — start here</h1>
-      <p>
-        Open <code>TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>CLAUDE.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
+    <main className={styles.main}>
+      <h1 className={styles.title}>Weather Dashboard</h1>
+      <ErrorBoundary>
+        <ErrorTrigger />
+        <SearchPanel onSave={handleSave} />
+        <SavedLocations locations={locations} dispatch={dispatch} />
+      </ErrorBoundary>
     </main>
   );
 }
