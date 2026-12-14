@@ -159,3 +159,199 @@
 - **Decision & justification:** «Потому что когда запустили второй поиск по London, эффект от Paris уже сработал свою очистку и поставил active = false. Из-за этого, когда paris.resolve наконец дошёл, коллбэк проверил if (!active) return и проигнорировал этот ответ а запрос по London в этот момент ещё не успел зарезолвиться, поэтому на экране так и продолжает висеть Loading weather.»
 - **Concepts explained:** Подтвердили: очистка не обрывает сеть, она только запрещает старому ответу писать стейт. Пока London не вернулся, экран остаётся в загрузке.
 - **TODO:** выкладка и ссылка в пул-реквесте.
+
+## 2026-12-14 — Площадка для выкладки
+
+- **Did:** Код не менялся. Стили перед выкладкой отложили. Ветка `functional-components_ruslan011dev` уже на GitHub.
+- **Options considered:** Vercel или Netlify. Критерий: статический `dist` после `pnpm build`, живая ссылка в описании PR в `functional-components`.
+- **Decision & justification:** «Давай передумал сделаю на netlify.»
+- **Concepts explained:** Сборка та же: `pnpm build` кладёт сайт в `dist`. На Netlify публикуется эта папка, Node 24 из-за `engines` в `package.json`.
+- **TODO:** адрес Netlify в описании пул-реквеста.
+
+## 2026-12-14 — Английская версия журнала
+
+- **Did:** Ниже добавлен полный английский перевод этого журнала. Решения и код не менялись.
+- **Options considered:** Отдельного развилка не было — студент попросил английскую версию рядом с русской.
+- **Decision & justification:** «Ты можешь ли changelog английскую версию добавить.»
+- **Concepts explained:** Цитаты в английском блоке — перевод тех же формулировок, не новые решения.
+- **TODO:** адрес Netlify в описании пул-реквеста.
+
+# Decision log — Weather Dashboard (Task 1) — English
+
+English translation of the log above. The quoted lines are the same decisions, translated.
+
+## 2026-12-14 — State tool for saved locations
+
+- **Did:** Chose `useReducer` for the saved-locations collection and each item's fetch lifecycle. The city and the units stay inside `SearchBar`; only submit goes up. Added `src/types/location.ts`: `Units`, `Status`, `CachedWeather`, `SavedLocation`, `LocationsState`, `LocationAction`. The reducer function was not written yet.
+- **Options considered:** A — `useState` (the next list is built in the handlers, or in pure functions next to them); B — `useReducer` (every transition lives in one `(state, action) => nextState`). Criteria: keeping add / remove / refetch consistent, how `idle → loading → success/error` is expressed across related fields, how to unit-test the update without a render. Reading: `docs/hooks.md` → Basic Hooks (`useState`) and Advanced Hooks (`useReducer`).
+- **Decision & justification:** B, `useReducer`. "When each location has several related fields at once (status, weather, error) and several scenarios such as add, remove, and refetch, I would rather keep every transition in one reducer function instead of spreading them across handlers — that way it is harder to forget to reset something, and tests can just run (state, action) => nextState without a render." `SearchBar` boundary: the city input and the `metric` / `imperial` choice live inside the component; `App` only receives submit.
+- **Concepts explained:** `useState` stores a value, and the next step is built where the setter is called. `useReducer` stores the same value, but every step goes through one pure function; the component only sends an action.
+- **TODO:** the reducer function and its tests; `SearchBar`; current-search state (separate from the list).
+
+## 2026-12-14 — Saved-location reducer transitions
+
+- **Did:** Added a pure `locationsReducer` in `src/state/locationsReducer.ts`. A new location is appended; a repeated `id` is not duplicated. `remove` drops the item by `id`. `refetchStart` sets `loading` and clears `error`, and does not touch `weather`. `refetchSuccess` writes the new `weather`, status `success`, and an empty `error`. `refetchError` writes the error text and status `error`; the previous `weather` stays. If the `id` is missing, the same array is returned.
+- **Options considered:** The student specified the transition bodies after choosing `useReducer`. There was no separate "which state manager" fork here.
+- **Decision & justification:** "add — adds a new location to the list (and if that id is already there, does not duplicate it). remove — removes the array item with the matching id. refetchStart — for that location sets status: 'loading' and resets error to undefined, but leaves weather as it was, so the old cached weather does not disappear while the new one is loading. refetchSuccess — sets status: 'success', writes the new weather, and makes sure error is empty (undefined). refetchError — sets status: 'error', writes the text into error, and does not wipe the previous weather if it was there."
+- **Concepts explained:** The reducer does not mutate the old array: it either returns it as-is or builds a new one. Neighbouring locations stay the same objects; only the found item changes.
+- **TODO:** reducer tests (after the testing-strategy decision); `SearchBar`; current-search state.
+
+## 2026-12-14 — Walkthrough of refetchStart
+
+- **Did:** Reducer code did not change. The student walked through the transition for a location with `id: '1'`.
+- **Options considered:** None — a check of the transitions already logged.
+- **Decision & justification:** "After refetchStart the location with id: '1' will have status: 'loading', error: undefined (the old 'network' error is wiped), and weather with tempC: 5 stays in place. The array comes back new (a copy via slice()), the id: '1' object is rebuilt too, and every other array element is not changed at all and stays the same object."
+- **Concepts explained:** Immutability: a new array and a new object only for the affected location; the other elements are the same references.
+- **TODO:** `SearchBar` (units control, default units, empty query, whether the field is cleared after submit).
+
+## 2026-12-14 — SearchBar
+
+- **Did:** Added `SearchBar`: controlled `useState` for the city and the units, a `<select>` for `metric` / `imperial`, default `metric`. An empty string after `trim()` does not call `onSubmit`. After a real submit the trimmed city name stays in the input. `App` stores the latest `CityQuery` and shows it in the results block. No weather request yet.
+- **Options considered:** Units control — `<select>` or radio. Default units — `metric` or `imperial`. Empty input — reject it in `SearchBar` or pass it to `App`. After submit — clear the field or keep the city. Criteria: label and keyboard, the role in tests (`combobox`), what goes into the search and the saved location, who decides the query is empty, whether the units can be switched and searched again immediately.
+- **Decision & justification:** "For the units we take `<select>`: it sits compactly next to the Search button, works with the keyboard via `<label>`, and is easy to find in tests through the combobox role. Default to metric — Celsius is more familiar to most people at the start. An empty input or whitespace only should be rejected by SearchBar itself via trim(), and it should not call onSubmit, so App is not poked for nothing. After submit the city name stays in the input — that way you can switch units and press Search again without typing the city once more."
+- **Concepts explained:** A controlled input: the value lives in state, the field only displays it. `onSubmit` receives the already trimmed name and the current units. `App` so far remembers only that query, without weather.
+- **TODO:** reducer and form tests (after the testing strategy); weather loading through `useEffect`; the result card.
+
+## 2026-12-14 — Walkthrough of SearchBar submit
+
+- **Did:** Form code did not change. The student walked through the query `  Paris  ` with the default units.
+- **Options considered:** None — a check of the `SearchBar` already built.
+- **Decision & justification:** "handleSubmit cancels the page reload and trims the spaces — the result is Paris. setCity('Paris') writes the clean Paris, without spaces, into the input. onSubmit sends { name: 'Paris', units: 'metric' } upward. App stores that query and renders Current search: Paris (metric)."
+- **Concepts explained:** Confirmed the controlled submit: the trimmed name and the current units go out, and the page does not reload.
+- **TODO:** how the `useEffect` cleans up a weather fetch (abort or ignore a stale response), then the request itself.
+
+## 2026-12-14 — Weather fetch and useEffect cleanup
+
+- **Did:** Weather search runs through `useEffect` in `App` when the accepted `CityQuery` changes. The move to `loading` is done by the submit handler, not by the effect. Open-Meteo: geocode the city, then current weather in the selected units. While the request is in flight the previous result is hidden and a loading message is shown. Success shows the city, the temperature, and the code description. Failure shows a readable message and writes nothing to the console. Effect cleanup sets `active = false`: a stale response and a response after unmount do not land in state. `CityQuery` moved to `src/types/search.ts`.
+- **Options considered:** A — abort `fetch` with `AbortController`; B — wait for the response, but do not write it to state if that effect run is already stale. Criteria: what happens to the Paris response if a London request has already started; whether state may be written after the screen is closed; the same approach for search and for refetch. Reading: `docs/hooks.md` → Basic Hooks (`useEffect`).
+- **Decision & justification:** B. "The Paris response has to be dropped if a London request has already started, and once the screen is closed we must not write to state. I choose variant B with an up-to-date check, because the code is simpler, there is no AbortError to catch, and the same approach is easy to repeat for both search and refetch."
+- **Concepts explained:** The effect cleanup runs before the next run and on unmount. The `active` flag is closed over one specific run: a new search or an unmount marks the previous run stale. In development StrictMode runs the effect twice, and the first response is dropped by the same flag.
+- **TODO:** the same flag for a saved-location refetch; the save button; tests after the testing strategy.
+
+## 2026-12-14 — Walkthrough of the Paris / London race
+
+- **Did:** Effect code did not change. The student described what happens if London is submitted while Paris is still loading.
+- **Options considered:** None — a check of the `active` flag cleanup already chosen.
+- **Decision & justification:** "handleSearch runs first, the screen stays loading, and the old result is cleared. Then, before the new London effect starts, React runs the Paris effect cleanup and sets active to false there. The Paris promise itself is not cancelled and keeps going on the network, but when it arrives it sees active false and writes nothing to state. The screen keeps showing the loader the whole time, until the London response comes back."
+- **Concepts explained:** Confirmed: cleanup marks the old run, it does not abort the network, and only the current effect writes state.
+- **TODO:** the Save button and the card refetch with the same flag.
+
+## 2026-12-14 — Saving a location and refetching a card
+
+- **Did:** The Save button on a successful search adds a `SavedLocation` with status `success` and the weather already known. The id is a new `crypto.randomUUID()`, so the same city can be saved again. The list is rendered by `SavedLocations` / `LocationCard`. Refresh sends `refetchStart` (the old weather stays on the card, the button is disabled while loading). When `status === 'loading'`, the card effect requests weather by the stored coordinates and then sends `refetchSuccess` or `refetchError`. Cleanup sets `active = false`, including when the card is removed. Search moved into `SearchPanel` so `App` only holds the list.
+- **Options considered:** No separate fork: refetch cleanup is the same variant B already logged for `useEffect`. Refresh is disabled while the status is `loading`, so a second click does not look like a new request: the effect dependencies do not change on a repeated `loading`.
+- **Decision & justification:** Repeating the approach already chosen. "The same approach is easy to repeat for both search and refetch."
+- **Concepts explained:** The card effect repeats the search flag. Remove unmounts the card, and cleanup stops a late response from writing state. `refetchStart` does not touch `weather`, so the old degrees stay during Updating.
+- **TODO:** tests after the testing strategy; persisting the list in `localStorage` after the custom-hook decision.
+
+## 2026-12-14 — Walkthrough of Remove during refetch
+
+- **Did:** Card code did not change. The student described what happens to the response if Remove is pressed before Refresh returns.
+- **Options considered:** None — a check of the `active` flag on `LocationCard`.
+- **Decision & justification:** "When I press Refresh, the card goes to loading and starts an effect with its own active = true. If I press Remove before the response, the location is deleted from the list in App, the LocationCard leaves the screen (unmounts), and React immediately runs that effect's cleanup — sets active = false. When the server request finally finishes, the callback checks if (!active) return and simply does not dispatch. The list keeps only the other cards, the deleted one does not come back, and there are no errors."
+- **Concepts explained:** Confirmed: unmount runs cleanup, and a late response does not dispatch.
+- **TODO:** the `useLocalStorage` boundary and what survives a reload.
+
+## 2026-12-14 — useLocalStorage for saved locations
+
+- **Did:** Added a generic `useLocalStorage<T>(key, initialValue, parse)`. Broken JSON, empty storage, and a failed write do not crash the app: the initial value remains, and the in-memory list stays alive. `App` holds the list through this hook and still updates it with the pure `locationsReducer`. On read, `loading` and `error` become `success` if cached weather exists, otherwise `idle`; the error text is not restored after reload. Styles were not touched.
+- **Options considered:** A — a generic hook with a `useState` shape, the reducer called inside the setter; B — `useReducer` stays the source of truth, the hook only reads and writes; C — one narrow `useSavedLocations` that hides both the reducer and the storage. Criteria: the hook is tested apart from the dashboard (read, write, broken JSON); the reducer stays a pure function; what to return after a reload in `loading` or `error`. Reading: `docs/hooks.md` → Custom Hooks.
+- **Decision & justification:** A. "The hook should definitely be checked apart from the whole dashboard: pass any key and value in a test, check read, write, and that broken JSON does not crash the app. The reducer stays a separate pure function, as it is now, so it can be run on its own in tests. If the page reloaded during loading or error, it is better to return the last successful weather (status success if the cache exists, or idle if it does not), so a loader from a dead request does not hang when the page opens. I choose variant A — a generic useLocalStorage<T>(key, initialValue) shaped like useState. Then it is actually reusable, as the task asks, and easy to test on its own, while locationsReducer remains a pure function."
+- **Concepts explained:** A custom hook hides the repeated storage read and write. The setter matches `useState`, including the functional form. The domain rule for restoring a location lives in `parseSavedLocations`, not inside the generic hook. Styles wait until the Error Boundary is on screen.
+- **TODO:** hook and reducer tests after the testing strategy; Error Boundary; styles after that.
+
+## 2026-12-14 — Walkthrough of restoring a location from storage
+
+- **Did:** Hook code did not change. The student described what `parseSavedLocations` does to Paris if storage held it as `loading`, with old weather and `error: 'network'`.
+- **Options considered:** None — a check of the restore rule already chosen.
+- **Decision & justification:** "weather with the old weather stays in place, status changes from loading to success (because the weather cache is already there, the effect will not go to the network by itself and there will be no eternal Updating), and error: 'network' is wiped and becomes undefined."
+- **Concepts explained:** Confirmed: after reload a card with a cache does not stay in `loading`, so its effect does not start a request on its own.
+- **TODO:** where the Error Boundary sits, what the fallback shows, and how the test button demonstrates it.
+
+## 2026-12-14 — Error Boundary
+
+- **Did:** A class `ErrorBoundary` wraps search and the list. The heading stays outside. On a render error the fallback shows "Something went wrong", the error text without a stack, and a Try again button that resets the boundary state and remounts the children. `componentDidCatch` writes the error and the component stack to the console. The Trigger test error button inside the boundary throws a test error on the next render. Styles did not change.
+- **Options considered:** Where the boundary sits: around search and the list; the list only; the current result only; two separate ones. Fallback: reset the children, reload the page, or text only. On screen: a calm sentence, or a sentence plus the error text, without a stack. Criteria: whether search remains if the list crashes, and the reverse; whether the user can recover without a full reload; the button is visible and throws during render. Reading: `docs/README.md` → Error Boundary.
+- **Decision & justification:** "We put one boundary around search and the list, and the heading stays outside — for a small dashboard that is the simplest, and the header is always visible. The fallback shows a short clear message (the error text itself is fine, but without a scary stack trace) and a reset button, so the children are redrawn without reloading the whole page. The error itself is logged to the console through componentDidCatch, as it should be. The test button goes inside the boundary so it is visible at once and clearly named."
+- **Concepts explained:** The boundary catches only a render error in its children. A click by itself is not caught: the button sets a flag, and the throw happens on the next render. Reset removes the fallback and the children mount again, so the test flag does not remain.
+- **TODO:** tests after the testing strategy; styles, once the boundary is on screen.
+
+## 2026-12-14 — Walkthrough of resetting the Error Boundary
+
+- **Did:** Boundary code did not change. The student explained why the test error does not repeat after Try again.
+- **Options considered:** None — a check of the reset already built.
+- **Decision & justification:** "The old ErrorTrigger, whose flag became true, unmounted. Try again mounts the children from scratch, a new ErrorTrigger appears with the starting shouldThrow = false, so the error does not loop and the form and the list come back."
+- **Concepts explained:** Confirmed: the fallback replaces the children, reset mounts them again, and the old flag does not survive unmount.
+- **TODO:** dashboard styles.
+
+## 2026-12-14 — Dashboard styles
+
+- **Did:** Assembled the overall look: page background, cards for search, current weather, and saved locations, Search/Save/Try again buttons stand out, Remove and the test button are quieter, errors are colored text without a stack. Behavior did not change.
+- **Options considered:** No separate fork — the student asked to style the screen once every block was already visible.
+- **Decision & justification:** "It all lines up, let's style it."
+- **Concepts explained:** Classes only distinguish button and message roles. The layout is still flex and wraps in a narrow window.
+- **TODO:** tests after the testing strategy.
+
+## 2026-12-14 — Testing strategy
+
+- **Did:** Settled what to assert and how to replace the network. The first slice is `locationsReducer` tests: add without a duplicate id, remove, refetchStart (loading, error cleared, weather kept, the other card is the same reference), refetchSuccess and refetchError. An unknown id returns the same array.
+- **Options considered:** Network mock: A — `vi.mock` on `src/api/openMeteo.ts`; B — MSW intercepts `fetch`. Criteria: how to set up success, "city not found", and a connection failure; whether the test checks a URL and JSON instead of the text on screen. What counts as behavior (texts, buttons, roles) and what counts as a detail (classes, internal state). The reducer and the hook are tested separately, without rendering the dashboard. Reading: `docs/README.md` → Testing strategy (Vitest, React Testing Library).
+- **Decision & justification:** A. "We take variant A (vi.mock on src/api/openMeteo.ts): it is the simplest and fastest way to set the responses we need (success, 'city not found', or a network error), without pulling in the extra MSW library and without tying UI tests to Open-Meteo JSON details." "Components are tested only by what the user sees and does on screen (texts, buttons, roles), not by CSS classes or internal state. locationsReducer and the useLocalStorage hook are checked separately, without rendering the whole dashboard."
+- **Concepts explained:** The reducer is tested as a pure function: a list and an action in, the next list out. `toBe` checks that the array was not rebuilt when nothing had to change.
+- **TODO:** `useLocalStorage` and `parseSavedLocations` tests; then UI: search, error, save, the boundary.
+
+## 2026-12-14 — References in the reducer test
+
+- **Did:** Reducer code did not change. The student explained why the test compares references.
+- **Options considered:** None — a check of the `locationsReducer` tests already written.
+- **Decision & justification:** "React compares state by references: if nothing actually changed (an extra add, or an unknown id), the same array reference keeps React from re-rendering for nothing, and an unchanged London reference proves that updating one card does not mutate or needlessly recreate the neighbouring items."
+- **Concepts explained:** Confirmed: `toBe` catches the same reference. A new array is needed only when the list or an item actually changes.
+- **TODO:** hook tests and the storage parser.
+
+## 2026-12-14 — useLocalStorage tests
+
+- **Did:** `useLocalStorage` is checked with `renderHook`, without the dashboard: a missing key returns the initial value and writes it, existing JSON is read, the setter writes the next value, broken JSON and a rejected `parse` return the initial value, a failing `setItem` keeps the value in memory. `parseSavedLocations` is checked separately: `loading`/`error` with a cache become `success` without the error text, without a cache they become `idle`, a broken item is dropped, a non-array throws `TypeError`.
+- **Options considered:** No separate fork. The boundary was already chosen: the hook is generic and tested on a plain value, the list rules live in `parse`.
+- **Decision & justification:** "Let's go to the useLocalStorage tests." Earlier: test the hook on its own (read, write, broken JSON), keep the reducer pure, and after a reload in `loading`/`error` return the last weather or `idle`.
+- **Concepts explained:** The hook does not know about weather. It calls the given `parse` and swallows any read error. What to do with `loading` and an old `error` is decided by `parseSavedLocations`.
+- **TODO:** UI tests: search, error, save, Error Boundary. Mock `src/api/openMeteo.ts`.
+
+## 2026-12-14 — Hook versus parse
+
+- **Did:** Code did not change. The student explained why broken JSON is the hook's test and `loading` → `success` is `parseSavedLocations`.
+- **Options considered:** None — a check of the split already logged.
+- **Decision & justification:** "Because they have different responsibilities: useLocalStorage is a generic hook that must safely read localStorage, catch broken JSON, and know nothing about weather, while turning loading into success and the other location rules are business logic of the domain model, so parseSavedLocations owns that."
+- **Concepts explained:** Confirmed: the hook swallows a read error, and the domain decides which status to return.
+- **TODO:** UI tests.
+
+## 2026-12-14 — UI tests
+
+- **Did:** The screen is checked through roles and text. `fetchCurrentWeather` and `fetchCachedWeather` are replaced with `vi.mock`. An empty city does not search. Success shows loading, then the degrees. A network error and "city not found" are alert text. Imperial shows °F. A late Paris does not overwrite London. Save appears in the list and survives unmount. Refresh keeps the old temperature, then writes the new one; a refresh error does not wipe the cache. Remove during a request does not bring the card back. Trigger test error hides the form, the heading stays, the error is written to the console, Try again brings the field back. `openMeteo.ts` is also run with `fetch` replaced and no network, so the module the UI mock replaces entirely is covered too. Coverage is above the task threshold.
+- **Options considered:** The mock was already chosen: A, `vi.mock` on `src/api/openMeteo.ts`. Components by the screen, the reducer and the hook separately.
+- **Decision & justification:** "All clear, let's go to the UI tests."
+- **Concepts explained:** A UI test tells the API "return Paris" or "throw TypeError" and looks at the text on screen. The Open-Meteo JSON shape is checked only in the module's own test, where `fetch` is mocked too.
+- **TODO:** deploy and the link in the pull request, once the tests are green.
+
+## 2026-12-14 — Walkthrough of the late Paris response
+
+- **Did:** Code and tests did not change. The student explained why the screen still shows "Loading weather…" after `paris.resolve`.
+- **Options considered:** None — a check of the `active` flag and the race UI test already logged.
+- **Decision & justification:** "Because when the second search for London started, the Paris effect had already run its cleanup and set active = false. So when paris.resolve finally arrived, the callback checked if (!active) return and ignored that response, and the London request had not resolved yet, so the screen keeps showing Loading weather."
+- **Concepts explained:** Confirmed: cleanup does not abort the network, it only stops the old response from writing state. Until London returns, the screen stays on loading.
+- **TODO:** deploy and the link in the pull request.
+
+## 2026-12-14 — Deploy host
+
+- **Did:** Code did not change. Style tweaks before deploy were postponed. Branch `functional-components_ruslan011dev` is already on GitHub.
+- **Options considered:** Vercel or Netlify. Criterion: a static `dist` after `pnpm build`, and a live link in the PR description into `functional-components`.
+- **Decision & justification:** "I changed my mind, I'll deploy on Netlify."
+- **Concepts explained:** The build is the same: `pnpm build` puts the site in `dist`. Netlify publishes that folder, on Node 24 because of `engines` in `package.json`.
+- **TODO:** the Netlify URL in the pull request description.
+
+## 2026-12-14 — English version of the log
+
+- **Did:** This English translation of the log was added. Decisions and code did not change.
+- **Options considered:** No separate fork — the student asked for an English version next to the Russian one.
+- **Decision & justification:** "Can you add an English version of the changelog."
+- **Concepts explained:** Quotes in this English block are translations of the same wording, not new decisions.
+- **TODO:** the Netlify URL in the pull request description.
