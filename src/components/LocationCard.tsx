@@ -56,11 +56,15 @@ function LocationCardView({ location, dispatch }: LocationCardProps) {
           <p className="weather-temp">
             {formatTemperature(location.weather.tempC, location.units)}
           </p>
-          <p>{weatherLabel(location.weather.code)}</p>
+          <p className="weather-label">{weatherLabel(location.weather.code)}</p>
         </>
       )}
-      {location.status === 'loading' ? <p>Updating…</p> : null}
-      {location.status === 'error' ? <p role="alert">{location.error}</p> : null}
+      {location.status === 'loading' ? <p className="message">Updating…</p> : null}
+      {location.status === 'error' ? (
+        <p className="message-error" role="alert">
+          {location.error}
+        </p>
+      ) : null}
       <div className="card-actions">
         <button
           type="button"
@@ -73,6 +77,7 @@ function LocationCardView({ location, dispatch }: LocationCardProps) {
         </button>
         <button
           type="button"
+          className="button-remove"
           onClick={() => {
             dispatch({ type: 'remove', id: location.id });
           }}

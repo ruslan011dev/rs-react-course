@@ -12,7 +12,7 @@ export function SavedLocations({ locations, dispatch }: SavedLocationsProps) {
     <section className="saved-locations" aria-label="Saved locations">
       <h2>Saved locations</h2>
       {locations.length === 0 ? (
-        <p>No saved locations yet.</p>
+        <p className="message">No saved locations yet.</p>
       ) : (
         <ul className="saved-list">
           {locations.map((location) => (
