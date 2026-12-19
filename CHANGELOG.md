@@ -30,4 +30,20 @@
 - **Options considered:** Close-detail URL (`/` vs keeping query params); whether `/` should become `/?page=1`. Criteria: visible state matching the URL, shareable links, back/forward. Reading: `docs/TASK.md` Features 2–7; `docs/router.md` → Navigation and Outlet.
 - **Decision & justification:** Close keeps query params (`/character/42?page=2&search=rick` → `/?page=2&search=rick`). First visit becomes `/?page=1`. Examples: `/?page=1`, `/?page=2`, `/?page=1&search=rick`, `/character/42?page=1&search=rick`, then back to `/?page=1&search=rick`. Layout: `RootLayout` with header/footer and page `<Outlet />`; catalog is two columns with a nested `<Outlet />` for `/character/:id`; `/about` and `*` for 404. `page`/`search` via `useSearchParams()`, character `id` via `useParams()`. List and details load in their own `useEffect`s with separate loaders and errors. «Пагинацию показываем только после загрузки данных, а кнопка закрытия деталей доступна всегда.»
 - **Concepts explained:** Nested routes render child UI through the parent `Outlet`. Path params and search params are read with different hooks. The first implementation slice is routing only, without fetching.
-- **TODO:** Student writes the first skeleton: `BrowserRouter`, `RootLayout`, nested catalog routes, About, 404. Then list fetching. Testing strategy and E2E scope still open.
+- **TODO:** Testing strategy and E2E scope still open.
+
+## 2026-12-19 — Route skeleton
+
+- **Did:** Student wrapped `App` in `BrowserRouter`, added `RootLayout`, placeholder pages, and nested catalog routes. Reviewed in the browser: `/`, `/character/1`, `/character/2`, close, `/about`, unknown URL.
+- **Options considered:** Nested layout with two `Outlet`s vs separate full-page detail. Criteria: Feature 2 and Feature 4, list staying visible beside details. Reading: `docs/router.md` → Navigation and Outlet.
+- **Decision & justification:** Two `Outlet`s — «Первый Outlet в RootLayout переключает страницы верхнего уровня (Catalog, About, 404) под общей шапкой. А второй Outlet внутри каталога нужен для Master-Detail отображения: он рендерит карточку выбранного персонажа сбоку в правой колонке, при этом левая колонка со списком не исчезает и не перерисовывается».
+- **Concepts explained:** Parent `Outlet` swaps top-level pages; nested catalog `Outlet` renders the selected character beside the list. Direct visit to `/character/:id` keeps the catalog route mounted.
+- **TODO:** Testing strategy and E2E scope still open.
+
+## 2026-12-19 — Smoke tests and formatting
+
+- **Did:** Student ran `pnpm format:fix`, restored the `Character Catalog` heading, and wrapped the unit test in `MemoryRouter`. Lint, format, unit tests, and e2e smoke test passed.
+- **Options considered:** Render `App` as-is vs wrap with `MemoryRouter`. Criteria: router hooks need a router context; Vitest renders `App` without `main.tsx`. Reading: React Router testing via `MemoryRouter`.
+- **Decision & justification:** Wrap unit tests in `MemoryRouter` — «main.tsx выполняется только в реальном браузере при сборке. А unit-тесты запускаются через Vitest в jsdom и тестируют `<App />` напрямую в изоляции, поэтому BrowserRouter из main.tsx туда не попадает.»
+- **Concepts explained:** `BrowserRouter` in `main.tsx` does not apply to isolated Vitest renders. `MemoryRouter` supplies an in-memory history for tests.
+- **TODO:** Next slice: normalize `/?page=1`, keep query params on open/close, then paginate from the URL. Testing strategy and E2E scope still open.
