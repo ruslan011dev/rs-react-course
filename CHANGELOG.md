@@ -94,4 +94,12 @@
 - **Options considered:** Keep the default 50 and split `CatalogPage`, or raise the limit in `.oxlintrc.json`. Criteria: whether the warning should stay strict; `pnpm lint` currently treats this as `warn`. Reading: Oxlint `max-lines-per-function`.
 - **Decision & justification:** Set max to 200. Student asked to raise the limit; no separate reason beyond that request. Justification still owed.
 - **Concepts explained:** The 50-line cap comes from the pedantic `max-lines-per-function` rule, not from TypeScript. The threshold is configured in `.oxlintrc.json`.
-- **TODO:** Plan the detail card fetch. Search UI, testing strategy, and E2E scope still open.
+- **TODO:** Search UI, testing strategy, and E2E scope still open.
+
+## 2026-12-19 — Character details plan
+
+- **Did:** Student planned the detail card fetch, types, loading/error UI, and cleanup. Implementation not started yet.
+- **Options considered:** Reuse list `Character` vs extend it; fetch in the page vs `fetchCharacterById`; hide Close while loading vs keep it always available. Criteria: Feature 4, URL query preserved on close, stale responses, 404 for unknown id. Reading: Feature 4 in `docs/TASK.md`; Rick and Morty character endpoint.
+- **Decision & justification:** Fetch `https://rickandmortyapi.com/api/character/${id}` via `fetchCharacterById` in `src/api/rickAndMorty.ts`. Extend `Character` with `gender`, `origin.name`, `location.name`. Hook `useCharacter(id)` with `character`, `loading`, `error` and derived `loading = state.id !== id`. Show «Loading details...»; Close stays available during load and error. `/character/99999` shows «Character not found» and Close back to the list with query params. Cleanup with `active = false`. «чтобы пользователь мог закрыть панель в любой момент»; «Если пользователь быстро кликает по разным карточкам, старый ответ не должен перетереть выбранного персонажа.»
+- **Concepts explained:** Detail loading is independent from the list. The selected id comes from the route param. Close must keep `page`/`search`. A stale detail response must not replace the currently selected character.
+- **TODO:** Student implements the detail card. Then check open/close, loading, `/character/99999`, and fast switching between characters. Search UI, testing strategy, and E2E scope still open.
