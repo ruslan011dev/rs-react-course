@@ -86,4 +86,12 @@
 - **Options considered:** Cleanup with `active = false` vs `AbortController`; loading as explicit state vs derived from query key. Criteria: stale responses must not overwrite newer data; pagination stays in the URL. Reading: Feature 3; Rick and Morty API.
 - **Decision & justification:** Use `active = false` on cleanup — «если быстро нажать Next несколько раз, уйдут несколько параллельных запросов, и старый ответ может прийти позже нового. Флаг active = false при очистке помечает старый запрос неактуальным и не даёт ему перетереть свежие данные.»
 - **Concepts explained:** A request key (`page` + `search`) lets loading be derived without treating a previous response as current. HTTP 404 from the list API is mapped to a page-not-found UI.
-- **TODO:** `CatalogPage` still exceeds the 50-line lint warning. `response.json()` is asserted as `CharactersResponse` rather than checked. Then plan the detail card fetch. Search UI, testing strategy, and E2E scope still open.
+- **TODO:** `response.json()` is asserted as `CharactersResponse` rather than checked. Then plan the detail card fetch. Search UI, testing strategy, and E2E scope still open.
+
+## 2026-12-19 — Lint function length
+
+- **Did:** Raised Oxlint `max-lines-per-function` from the default 50 to 200 in `.oxlintrc.json`.
+- **Options considered:** Keep the default 50 and split `CatalogPage`, or raise the limit in `.oxlintrc.json`. Criteria: whether the warning should stay strict; `pnpm lint` currently treats this as `warn`. Reading: Oxlint `max-lines-per-function`.
+- **Decision & justification:** Set max to 200. Student asked to raise the limit; no separate reason beyond that request. Justification still owed.
+- **Concepts explained:** The 50-line cap comes from the pedantic `max-lines-per-function` rule, not from TypeScript. The threshold is configured in `.oxlintrc.json`.
+- **TODO:** Plan the detail card fetch. Search UI, testing strategy, and E2E scope still open.
