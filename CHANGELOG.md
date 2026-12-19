@@ -102,4 +102,36 @@
 - **Options considered:** Reuse list `Character` vs extend it; fetch in the page vs `fetchCharacterById`; hide Close while loading vs keep it always available. Criteria: Feature 4, URL query preserved on close, stale responses, 404 for unknown id. Reading: Feature 4 in `docs/TASK.md`; Rick and Morty character endpoint.
 - **Decision & justification:** Fetch `https://rickandmortyapi.com/api/character/${id}` via `fetchCharacterById` in `src/api/rickAndMorty.ts`. Extend `Character` with `gender`, `origin.name`, `location.name`. Hook `useCharacter(id)` with `character`, `loading`, `error` and derived `loading = state.id !== id`. Show «Loading details...»; Close stays available during load and error. `/character/99999` shows «Character not found» and Close back to the list with query params. Cleanup with `active = false`. «чтобы пользователь мог закрыть панель в любой момент»; «Если пользователь быстро кликает по разным карточкам, старый ответ не должен перетереть выбранного персонажа.»
 - **Concepts explained:** Detail loading is independent from the list. The selected id comes from the route param. Close must keep `page`/`search`. A stale detail response must not replace the currently selected character.
-- **TODO:** Student implements the detail card. Then check open/close, loading, `/character/99999`, and fast switching between characters. Search UI, testing strategy, and E2E scope still open.
+- **TODO:** Search UI, testing strategy, and E2E scope still open.
+
+## 2026-12-19 — Character details
+
+- **Did:** Student added `fetchCharacterById`, `useCharacter`, extended `Character`, and rendered the detail card with loading, error, and Close. Browser: first load has no card; `/character/1?page=1` shows Rick beside the list; Close returns to `/?page=1`; `/character/99999?page=2` shows «Character not found» and Close returns to `/?page=2`. Two-column layout at 1280px: list and details do not overlap.
+- **Options considered:** Keep Close available during load/error vs hide it. Criteria: Feature 4, query preserved on close, stale detail responses. Reading: Feature 4.
+- **Decision & justification:** Close stays available in every state. The catalog list does not refetch when a card opens — «каталог — это родительский маршрут, а карточка рендерится как дочерний роут внутри `<Outlet />`. При клике на персонажа параметры страницы и поиска не меняются, поэтому родительский компонент не размонтируется и заново данные не запрашивает.»
+- **Concepts explained:** Nested route keeps the parent mounted when only the child param changes. Detail fetch is keyed by character id, so the list effect does not rerun.
+- **TODO:** Testing strategy and E2E scope still open.
+
+## 2026-12-19 — Search plan
+
+- **Did:** Student chose how search updates the URL and how empty results are worded. Implementation not started yet.
+- **Options considered:** Update search on every keystroke, on form submit, or after a pause. Criteria: number of API requests, shareable links, test stability, resetting `page` to 1. Reading: Feature 5 in `docs/TASK.md`.
+- **Decision & justification:** Update on form submit (Enter or Search button). Reset to `page=1`, set `search`, and delete `search` when the field is empty. If `search` is present, a 404 is shown as «No characters found»; without search, an out-of-range page stays «Page not found». UI lives in `src/components/SearchForm.tsx` with `src/components/SearchForm.css`. «Это не спамит API запросами на каждую букву и исключает лишние гонки запросов. Ссылку всё так же удобно копировать после поиска. Тестировать такое поведение в RTL и Playwright намного проще и стабильнее, чем дебаунс.»
+- **Concepts explained:** Search is already a query param the list hook reads. A form submit is the moment the URL, and therefore the request, changes. The API 404 for an empty result and for a bad page is the same HTTP status, so the message depends on whether `search` is present.
+- **TODO:** Testing strategy and E2E scope still open.
+
+## 2026-12-19 — Search implementation
+
+- **Did:** Student added `SearchForm`, URL search submit, empty-result messages, and closes the detail card on a new search. Browser: typing does not change the URL; Search sets `/?page=1&search=rick`; Next keeps `search`; opening Pickle Rick keeps `page` and `search`; a new search closes the card and goes to `/?page=1&search=morty`; Clear returns to `/?page=1`; direct `/?search=rick` fills the input; `rickxyz` shows «No characters found»; `/?page=999` shows «Page not found».
+- **Options considered:** Keep the open card after search vs close it. Criteria: whether the selected character still belongs to the new result set. Reading: Feature 5.
+- **Decision & justification:** Close the card on a new search — «при отправке нового поиска карточку закрываем (переходим на корень /?page=1&search=...), потому что результаты полностью меняются и старая карточка уже не актуальна.» Form state is reset with `key={currentSearch}`.
+- **Concepts explained:** Submit is the moment search enters the URL. `key` remounts the form when the URL search changes, so the input stays in sync without an extra effect. A list 404 is worded from whether `search` is present.
+- **TODO:** Decide E2E scope and structure. Testing strategy chosen; E2E scope still open.
+
+## 2026-12-19 — Testing strategy
+
+- **Did:** Chose how unit/RTL and E2E tests split the work. Tests not written yet.
+- **Options considered:** Most logic in Vitest + RTL with E2E only for key journeys; thin RTL plus heavier E2E; almost everything in E2E. Criteria: what can be checked without a browser, how to mock the network, which flows need a real browser, avoiding duplicate coverage. Reading: `docs/README.md` → Vitest / RTL; Feature 8 in `docs/TASK.md`.
+- **Decision & justification:** Main logic and states in Vitest + RTL; Playwright for key user journeys. «Порог покрытия в 80% statements по заданию измеряется Vitest, поэтому в RTL с подменой сети мы быстро и изолированно проверяем рендер маршрутов, пагинацию, карточку и состояния загрузки/ошибок. А в Playwright без лишнего дублирования гоняем ключевые сквозные сценарии в настоящем браузере: клик по пагинации, поиск, открытие/закрытие карточки и переход на 404.»
+- **Concepts explained:** RTL checks component behavior with a mocked network. E2E checks user-visible journeys against the built app. Coverage thresholds are measured by Vitest.
+- **TODO:** Decide E2E journeys and spec structure. Then write unit tests, then E2E. Deploy still open.
