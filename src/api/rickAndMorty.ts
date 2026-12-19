@@ -1,0 +1,22 @@
+import type { CharactersResponse } from '../types/character.ts';
+
+export async function fetchCharacters(page: number, search?: string): Promise<CharactersResponse> {
+  const url = new URL('https://rickandmortyapi.com/api/character');
+  url.searchParams.set('page', String(page));
+
+  if (search && search.trim()) {
+    url.searchParams.set('name', search.trim());
+  }
+
+  const response = await fetch(url.toString());
+
+  if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error('Page not found');
+    }
+    throw new Error('Failed to load characters');
+  }
+
+  const data: unknown = await response.json();
+  return data as CharactersResponse;
+}

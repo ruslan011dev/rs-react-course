@@ -46,4 +46,44 @@
 - **Options considered:** Render `App` as-is vs wrap with `MemoryRouter`. Criteria: router hooks need a router context; Vitest renders `App` without `main.tsx`. Reading: React Router testing via `MemoryRouter`.
 - **Decision & justification:** Wrap unit tests in `MemoryRouter` — «main.tsx выполняется только в реальном браузере при сборке. А unit-тесты запускаются через Vitest в jsdom и тестируют `<App />` напрямую в изоляции, поэтому BrowserRouter из main.tsx туда не попадает.»
 - **Concepts explained:** `BrowserRouter` in `main.tsx` does not apply to isolated Vitest renders. `MemoryRouter` supplies an in-memory history for tests.
-- **TODO:** Next slice: normalize `/?page=1`, keep query params on open/close, then paginate from the URL. Testing strategy and E2E scope still open.
+- **TODO:** Testing strategy and E2E scope still open.
+
+## 2026-12-19 — URL normalization plan
+
+- **Did:** Student specified how `page` is normalized and how query params are preserved on open/close. Implementation not started yet.
+- **Options considered:** Normalize `page` in `CatalogPage` vs layout/`App`; preserve query via `searchParams.toString()` vs dropping params; reset invalid `page` vs leaving a mismatched URL. Criteria: `page` belongs to the catalog, visible state matching the URL, shareable links. Reading: `docs/router.md` → URL values and `useSearchParams`.
+- **Decision & justification:** Normalize in `CatalogPage` with `useEffect` + `setSearchParams(..., { replace: true })`. Character links and Close keep current query via `searchParams.toString()`. Invalid `page` (`abc`, `0`, non-integer) resets to `1` with `replace`. «пагинация нужна только каталогу — не стоит насильно вешать ?page=1 на страницы /about или 404»; «Так ни страница, ни будущий поиск не потеряются»; «чтобы адрес всегда совпадал с тем, что на экране.»
+- **Concepts explained:** `CatalogPage` stays mounted on `/character/:id`, so catalog URL rules also apply while a detail is open. `replace: true` avoids extra history entries for normalization. `Link` `search` must match the router’s expected format.
+- **TODO:** Testing strategy and E2E scope still open.
+
+## 2026-12-19 — URL normalization implementation
+
+- **Did:** Student normalized missing/invalid `page` in `CatalogPage`, preserved query on character links and Close, and pointed Catalog nav to `/?page=1`. Browser check: `/` → `/?page=1`; `/about` unchanged; `/character/42` → `/character/42?page=1`; open/close keep `page` and `search`.
+- **Options considered:** Catalog nav to `/` vs `/?page=1`. Criteria: catalog always showing `page` in the URL. Reading: `useSearchParams`, URL values.
+- **Decision & justification:** Catalog in the header goes to `/?page=1`. Open/close keep current query. Direct `/character/42` becomes `/character/42?page=1`.
+- **Concepts explained:** Nested catalog route keeps `CatalogPage` mounted, so missing `page` is filled even on a detail URL. Query string must be copied onto character and Close links.
+- **TODO:** Testing strategy and E2E scope still open.
+
+## 2026-12-19 — Invalid page and format fixes
+
+- **Did:** Student added `Number.isInteger(page)`, copies params with `new URLSearchParams(searchParams)`, and ran `pnpm format:fix`. Lint, format, and unit tests passed. Browser: `/?page=1.5` → `/?page=1`; `/?page=2&search=rick` stays intact.
+- **Options considered:** Mutate current `searchParams` vs copy into a new `URLSearchParams`. Criteria: avoid mutating hook state; URL matching the visible page. Reading: `useSearchParams`.
+- **Decision & justification:** Treat non-integers as invalid and reset to `page=1`; copy params before writing. Student reported `/?page=1.5` now resets to `/?page=1`.
+- **Concepts explained:** `Number('1.5')` is a valid number but not a page index. Copying `URLSearchParams` avoids mutating the object returned by the router.
+- **TODO:** Testing strategy and E2E scope still open.
+
+## 2026-12-19 — List fetch plan
+
+- **Did:** Student planned the catalog list fetch, types, loading/error UI, and URL-driven pagination. Implementation not started yet.
+- **Options considered:** Fetch inside `CatalogPage` vs `src/api/rickAndMorty.ts`; pagination visible only after successful load; out-of-range page as API 404 vs clamping to last page. Criteria: Feature 3, testability, URL matching the visible page, race conditions. Reading: Rick and Morty API docs; Feature 3 in `docs/TASK.md`.
+- **Decision & justification:** Types for `Character` and `CharactersResponse`. `fetchCharacters(page, search)` in `src/api/rickAndMorty.ts`. Effect depends on `page` and `search`, with cleanup. Catalog state: `characters`, `totalPages`, `loading`, `error`. Loading text «Loading characters...»; errors in the UI. Pagination only after successful load: Prev/Next and `Page X of Y`, updating `page` in the URL without dropping search. `page=999` shows «Page not found» and a reset to `/?page=1`. «Так код чище, компонент проще, и потом легко мокать в тестах.»
+- **Concepts explained:** The list request is driven by URL params. Cleanup (`active = false` or `AbortController`) ignores stale responses. Pagination belongs in the URL, not only in component state.
+- **TODO:** Testing strategy and E2E scope still open.
+
+## 2026-12-19 — List fetch and pagination
+
+- **Did:** Student added API types, `fetchCharacters`, `useCharacters`, `CharacterList`, and `Pagination`. Browser: page 1 loads, Next updates URL and list, last page disables Next, `/?page=999` shows «Page not found» and Back to page 1, opening a character keeps `page`.
+- **Options considered:** Cleanup with `active = false` vs `AbortController`; loading as explicit state vs derived from query key. Criteria: stale responses must not overwrite newer data; pagination stays in the URL. Reading: Feature 3; Rick and Morty API.
+- **Decision & justification:** Use `active = false` on cleanup — «если быстро нажать Next несколько раз, уйдут несколько параллельных запросов, и старый ответ может прийти позже нового. Флаг active = false при очистке помечает старый запрос неактуальным и не даёт ему перетереть свежие данные.»
+- **Concepts explained:** A request key (`page` + `search`) lets loading be derived without treating a previous response as current. HTTP 404 from the list API is mapped to a page-not-found UI.
+- **TODO:** `CatalogPage` still exceeds the 50-line lint warning. `response.json()` is asserted as `CharactersResponse` rather than checked. Then plan the detail card fetch. Search UI, testing strategy, and E2E scope still open.

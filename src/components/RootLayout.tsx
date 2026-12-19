@@ -6,7 +6,7 @@ export function RootLayout() {
       <header className="app-header">
         <h1>Character Catalog</h1>
         <nav>
-          <NavLink to="/">Catalog</NavLink>
+          <NavLink to="/?page=1">Catalog</NavLink>
           {' | '}
           <NavLink to="/about">About</NavLink>
         </nav>
