@@ -134,4 +134,52 @@
 - **Options considered:** Most logic in Vitest + RTL with E2E only for key journeys; thin RTL plus heavier E2E; almost everything in E2E. Criteria: what can be checked without a browser, how to mock the network, which flows need a real browser, avoiding duplicate coverage. Reading: `docs/README.md` → Vitest / RTL; Feature 8 in `docs/TASK.md`.
 - **Decision & justification:** Main logic and states in Vitest + RTL; Playwright for key user journeys. «Порог покрытия в 80% statements по заданию измеряется Vitest, поэтому в RTL с подменой сети мы быстро и изолированно проверяем рендер маршрутов, пагинацию, карточку и состояния загрузки/ошибок. А в Playwright без лишнего дублирования гоняем ключевые сквозные сценарии в настоящем браузере: клик по пагинации, поиск, открытие/закрытие карточки и переход на 404.»
 - **Concepts explained:** RTL checks component behavior with a mocked network. E2E checks user-visible journeys against the built app. Coverage thresholds are measured by Vitest.
-- **TODO:** Decide E2E journeys and spec structure. Then write unit tests, then E2E. Deploy still open.
+- **TODO:** Write unit tests, then E2E. Deploy still open.
+
+## 2026-12-20 — E2E scope and structure
+
+- **Did:** Chose E2E journeys and file structure. Specs not written yet.
+- **Options considered:** Only the four Feature 9 journeys vs extra URL/About/empty-search cases; inline locators vs page objects; one spec file vs several. Criteria: user-visible browser flows, overlap with unit tests, readability, ease of fixing locators. Reading: Playwright intro; Feature 9 in `docs/TASK.md`.
+- **Decision & justification:** Four required Feature 9 journeys with URL checks; inline role locators (`getByRole`, `getByLabel`) in one file `e2e/catalog.spec.ts`. «Для небольшого приложения из 4-5 сценариев создавать классы Page Object — это лишний оверинжиниринг (KISS). Ролевые локаторы Playwright и так читаются как шаги живого пользователя («нажми кнопку Next, проверь URL и текст на экране»). Проверка URL обязательна, так как таск фокусируется именно на роутинге, а один файл держит все E2E-тесты компактно в одном месте.»
+- **Concepts explained:** E2E asserts what the user sees and the URL after the action. Role locators describe the control, not the CSS class. A small app can keep specs in one file without page objects.
+- **TODO:** Student writes unit tests, starting with routes that do not need the network. After coverage is green, write `e2e/catalog.spec.ts`. Deploy still open.
+
+## 2026-12-20 — Unit test plan
+
+- **Did:** Student listed Vitest + RTL cases and chose the network mock. Tests not written yet.
+- **Options considered:** `vi.stubGlobal('fetch', ...)` vs MSW. Criteria: speed, Vitest-native setup, extra dependencies. Reading: Vitest / RTL links in `docs/README.md`.
+- **Decision & justification:** Mock the network with `vi.stubGlobal('fetch', ...)`. Cases: About, 404, list on `/?page=1`, Next, `/?page=999`, open card, Close, `/character/99999`, search submit, empty search, Clear. Assert with roles. «Это быстро, нативно для Vitest и не тащит лишних зависимостей.» «Всё проверяем через роли (getByRole, findByRole), как видит пользователь.»
+- **Concepts explained:** About and 404 can be tested without `fetch`. Catalog, detail, and search need a mocked `fetch` that returns list or character JSON, or a 404. `MemoryRouter` keeps history in memory, so unit tests assert visible UI rather than `window.location`.
+- **TODO:** Student writes the fetch mock and catalog tests. Deploy still open.
+
+## 2026-12-20 — About and 404 unit tests
+
+- **Did:** Student replaced the smoke test with About and 404 cases in `src/App.test.tsx`. `pnpm test` and `pnpm format` passed. `pnpm lint` reported `require-unicode-regexp` warnings on the new regexps.
+- **Options considered:** Keep the heading smoke test vs replace it with route tests. Criteria: Feature 8 routing coverage; About and 404 do not need `fetch`. Reading: RTL `getByRole`.
+- **Decision & justification:** Test About heading and RS School link; test 404 heading and «Back to catalog» on `/some-unknown-route`. Assertions use `getByRole`.
+- **Concepts explained:** Static routes can be rendered with `MemoryRouter` and `initialEntries` without mocking the network.
+- **TODO:** Write Playwright E2E specs. Deploy still open.
+
+## 2026-12-20 — Unit tests and coverage
+
+- **Did:** Student added mocked catalog/detail/search tests in `src/App.test.tsx` and fixtures in `src/test/mockData.ts`. `pnpm lint`, `pnpm format`, `pnpm test`, `pnpm coverage`, and `pnpm build` passed. Coverage: statements 88.07%, branches 79.45%, functions 93.54%, lines 91.42%.
+- **Options considered:** Mock `fetch` globally vs MSW. Criteria: Vitest-native setup, no extra dependency. Reading: Feature 8; Vitest coverage thresholds.
+- **Decision & justification:** Keep `vi.stubGlobal('fetch', ...)` and assert UI with roles. Student reported 8 green tests and coverage above the thresholds.
+- **Concepts explained:** The mock inspects the request URL and returns list JSON, character JSON, or 404. `findByRole` waits for async UI after fetch.
+- **TODO:** Write the remaining E2E journeys. Deploy still open.
+
+## 2026-12-20 — Search unit tests and first E2E
+
+- **Did:** Student added successful search and Clear unit tests, and the first Playwright case in `e2e/catalog.spec.ts` for pagination. `pnpm lint`, `pnpm format`, `pnpm test`, and `pnpm e2e` passed.
+- **Options considered:** Keep only the empty-search unit case vs also cover a successful filter and Clear. Criteria: the earlier unit-test plan; E2E pagination must check URL and list change. Reading: Feature 8 and Feature 9.
+- **Decision & justification:** Cover `rick` search and Clear in Vitest; first E2E opens `/`, checks `page=1`, clicks Next, then checks `page=2` and that the list changed.
+- **Concepts explained:** E2E uses the real API and the built app. `toHaveURL` and `toBeVisible` wait for navigation and data without manual sleeps.
+- **TODO:** Add E2E for search and 404. Deploy still open.
+
+## 2026-12-20 — Detail E2E
+
+- **Did:** Student added an open/close detail journey to `e2e/catalog.spec.ts`. `pnpm lint`, `pnpm format`, `pnpm test`, and `pnpm e2e` passed.
+- **Options considered:** Assert only that details appear vs also check URL and that the list stays. Criteria: Feature 4 and Feature 9; routing task requires URL checks. Reading: Feature 9.
+- **Decision & justification:** Click Rick Sanchez, expect `/character/1?page=1`, details, and Close; Close returns to `/?page=1` and the list remains.
+- **Concepts explained:** Opening a nested detail route changes the path and keeps the query. Close is a link back to the catalog URL with the same page.
+- **TODO:** Add E2E for search and 404. Deploy still open.
