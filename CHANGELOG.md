@@ -183,3 +183,19 @@
 - **Decision & justification:** Click Rick Sanchez, expect `/character/1?page=1`, details, and Close; Close returns to `/?page=1` and the list remains.
 - **Concepts explained:** Opening a nested detail route changes the path and keeps the query. Close is a link back to the catalog URL with the same page.
 - **TODO:** Add E2E for search and 404. Deploy still open.
+
+## 2026-12-20 — Search and 404 E2E, mocked API
+
+- **Did:** Student added search and 404 journeys to `e2e/catalog.spec.ts` and intercepted Rick and Morty API requests with `page.route`. `pnpm lint`, `pnpm format`, `pnpm test`, and `pnpm e2e` passed (5 Playwright tests).
+- **Options considered:** Keep E2E on the live API vs mock with `page.route`. Criteria: Feature 9 journeys (paginate, open/close detail, search, 404), URL checks, stability under parallel workers, tests still against the built app. Reading: Feature 9; Playwright docs.
+- **Decision & justification:** Search fills the searchbox, submits, expects `page=1&search=rick` and a filtered list. 404 opens an unknown path, shows the 404 heading, then Back to catalog returns to `/?page=1`. Switched E2E to `page.route` — «При параллельном запуске в 5 воркеров живой rickandmortyapi.com начал отдавать таймауты, поэтому перевёл E2E на page.route — теперь сеть детерминирована, тесты не зависят от внешнего сервера и проходят стабильно за пару секунд».
+- **Concepts explained:** `page.route` fulfills matching requests before they leave the browser, so E2E can stay on user-visible behavior while the network is controlled. Vite preview already serves `index.html` for unknown paths; a static host usually needs an explicit SPA fallback.
+- **TODO:** Choose deploy host and SPA fallback. Add the live link to the PR description. Lint-limit justification still owed.
+
+## 2026-12-20 — Deploy host and SPA fallback
+
+- **Did:** Chose Netlify and SPA fallback via `public/_redirects`. Config and live deploy not added yet.
+- **Options considered:** GitHub Pages, Netlify, or Vercel. Fallback: GitHub Pages `404.html` copy, Netlify `_redirects` / `netlify.toml`, or Vercel `vercel.json` rewrites. Criteria: site at domain root vs subpath (`base` / `basename`), reload of nested URLs such as `/character/1?page=1` and unknown paths, how the build is published, whether a previous task deploy stays intact. Reading: `docs/TASK.md` technical requirement 5; Netlify redirects docs; Vite static deploy and `base`.
+- **Decision & justification:** Netlify with `public/_redirects` (`/* /index.html 200`) — «Сайт будет жить в корне домена, поэтому не придётся менять base в Vite и basename в роутере, а отдельный деплой из dist не перезатрёт прошлый таск из другой ветки. Плюс при перезагрузке вложенных URL вроде /character/1?page=1 и неизвестных адресов Netlify сразу отдаст index.html, и наш React Router сам покажет нужный экран или 404».
+- **Concepts explained:** Vite copies `public/` into `dist/` as-is, so `public/_redirects` becomes `dist/_redirects`. A `200` rewrite keeps the original URL; React Router then reads that path. A `301`/`302` would send the browser to `/index.html` and drop `/character/1`.
+- **TODO:** Add `public/_redirects`, publish the build, verify nested URL reloads on the live site, add the live link to the PR description. Lint-limit justification still owed.
