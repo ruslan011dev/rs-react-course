@@ -1,1 +1,89 @@
 # Decision log — Mini-shop (Task 3)
+
+## 2026-12-22 — State library
+
+- **Did:** Recorded the state-library choice. No store code yet.
+- **Options considered:** Redux Toolkit vs Zustand. Criteria: structure vs boilerplate, selective subscriptions, immutability model, tooling/persistence middleware, how the store is tested and reset between tests, pairing with the Task 4 query library (Redux → RTK Query, Zustand → TanStack Query). Reading: `docs/state-management.md` → Theory (both paths) and Questions to weigh.
+- **Decision & justification:** Zustand. «Для масштаба мини-шопа хочется меньше бойлерплейта, чем в Redux Toolkit: в Zustand не нужен `<Provider>`, селективные подписки работают прямо из коробки через передачу селектора в хук, а состояние легко тестировать и сбрасывать между тестами.»
+- **Concepts explained:** Both libraries are valid for this task; the Task 4 pairing was mentioned without steering. Selective subscriptions mean a component re-renders only when the slice it reads changes.
+- **TODO:** Install and configure Zustand after the store shape is decided. Next: store shape / slices.
+
+## 2026-12-22 — Store shape / slices
+
+- **Did:** Recorded store-shape decisions. No store code yet.
+- **Options considered:** Products in the Zustand store vs local page state; cart item as `{ productId, quantity }` vs a product snapshot + quantity; totals stored vs derived via selectors; one store vs separate products/cart stores. Criteria: server vs client data, what must survive reload, which selectors components need, keeping derived values in sync, partial updates. Reading: `docs/state-management.md` → Zustand Path (Introduction, Updating state, TypeScript Guide) and React “Choosing the State Structure”.
+- **Decision & justification:** Products in a Zustand store — «если держать их в локальном стейте страницы каталога, при навигации между страницами список будет каждый раз запрашиваться заново. В сторе он закэшируется на время сессии.» Cart item as product fields (`id`, `title`, `price`, `image`) + `quantity` — «корзина самодостаточна: после перезагрузки страницы данные из localStorage сразу покажут товары и сумму в шапке/flyout, не дожидаясь ответа от API.» Totals derived via selectors — «хранить производные поля опасно тем, что при любом новом экшене легко забыть пересчитать итог; селекторы от items возвращают примитивы (number), поэтому Object.is в Zustand всё равно не даст лишних ререндеров.» Two stores (`useProductsStore` and `useCartStore`) — «для Zustand это идиоматично и чётко разделяет серверный кэш и клиентское состояние: в localStorage (persist) нужно сохранять только корзину, а товары пусть живут отдельно в памяти и не перерисовываются при изменениях корзины.»
+- **Concepts explained:** Derived values can be computed from source state instead of stored. Primitive selector results compare with `Object.is`, so a component that only reads a number does not re-render when unrelated store fields change.
+- **TODO:** Persistence approach is still a separate decision (student already mentioned persist + `localStorage` for the cart). Next: Context vs store (theme vs cart).
+
+## 2026-12-22 — Context vs store (theme vs cart)
+
+- **Did:** Recorded the Context-vs-store rationale (Feature 6). No theme or cart UI yet.
+- **Options considered:** Theme in Context vs in the store; cart in Zustand vs in Context. Criteria: how often the value changes, how many components read it, and that Context has no selective subscription (every consumer re-renders on change). Reading: `docs/context-api.md` → Understanding Context API; `docs/TASK.md` learning objectives.
+- **Decision & justification:** Theme in Context — «Тема меняется очень редко (только по клику пользователя на переключатель) и при этом влияет сразу на всё приложение — от шапки до карточек и фона. Даже если перерисуются все потребители контекста при смене темы, это ожидаемо и происходит редко, поэтому встроенного React Context тут полностью хватает. В стор тему тоже можно было бы положить технически, но для редкого глобального флага отдельный стор избыточен — Context решает это нативно без лишних зависимостей.» Cart in Zustand, not Context — «Корзина меняется часто — на каждом добавлении, удалении или смене количества товара. У React Context нет выборочных подписок (selective subscriptions): при любом обновлении value перерисовываются все компоненты, которые читают этот контекст. Если положить туда корзину, то изменение количества одного товара вызвало бы перерисовку и счётчика в шапке, и flyout-корзины, и всех карточек товаров, даже если конкретную карточку это никак не затрагивает. В Zustand каждый компонент подписывается селектором только на нужную ему часть (например, количество конкретного товара в карточке или общую сумму в шапке), и остальной UI не перерисовывается.»
+- **Concepts explained:** Context broadcasts the whole value to every consumer. A store with selectors lets a component subscribe to one field. Rare, app-wide UI flags and frequently updated shared state have different re-render costs.
+- **TODO:** Copy this rationale into `README.md` before submit if Feature 6 is documented there. Next: cart persistence.
+
+## 2026-12-22 — Cart persistence
+
+- **Did:** Recorded the cart persistence approach. No persist code yet.
+- **Options considered:** Zustand `persist` middleware vs a store subscription vs a custom hook syncing to `localStorage`. Criteria: where the sync logic lives, rehydration on load, what to persist, testability (`localStorage` and store reset), handling missing/corrupt storage. Reading: `docs/state-management.md` → Zustand Testing; Zustand persist docs.
+- **Decision & justification:** Zustand `persist` middleware — «Логика синхронизации живёт прямо в слое стора, а не в React-компонентах: при использовании localStorage гидратация происходит синхронно при создании стора, поэтому после перезагрузки пользователь сразу видит свою корзину без «мигания» пустого состояния (как было бы с useEffect). Через partialize буду сохранять только items, а createJSONStorage с обёрткой защитит от битого JSON. В unit-тестах состояние и хранилище легко чистить в beforeEach через localStorage.clear() и сброс useCartStore.setState(...), а в Playwright каждый тест и так стартует с изолированного чистого localStorage.»
+- **Concepts explained:** Persistence is separate from in-memory navigation: a store already survives client-side route changes; `localStorage` is for reloads. Rehydration timing affects whether the first paint shows an empty cart.
+- **TODO:** Next: router (light decision). Then install Zustand and start the stores.
+
+## 2026-12-22 — Router
+
+- **Did:** Recorded the routing choice. No router installed yet.
+- **Options considered:** React Router, TanStack Router, or no router. Criteria: what “persists across navigation” (Feature 4) requires, setup cost vs Routing-task experience, fit with the rest of the stack / library paths. Reading: `docs/router.md`; `docs/TASK.md` Feature 4 and E2E journeys.
+- **Decision & justification:** React Router (`react-router-dom`) — «Я уже использовал его в прошлом задании, поэтому настройка займёт минимум времени и не отвлечёт от основной темы.»
+- **Concepts explained:** Client-side navigation can unmount pages while a layout (header, cart flyout) stays mounted; in-memory store state survives that without `localStorage`.
+- **TODO:** Next: unit testing strategy, then E2E scope. After those, install Zustand + React Router and start implementation.
+
+## 2026-12-22 — Unit testing strategy
+
+- **Did:** Recorded the unit-testing plan. No new tests yet.
+- **Options considered:** Store tests via `getState()`/selectors vs only through components; which UI flows belong in RTL vs E2E; how to test theme context; mock `fetch` vs MSW vs seeding the store. Criteria: store behavior vs screen behavior, isolation (`localStorage` + store reset), avoiding duplicate coverage with E2E, tests independent of FakeStore. Reading: Vitest, React Testing Library, Zustand Testing; `docs/README.md`.
+- **Decision & justification:** «Стор (useCartStore и useProductsStore) — тестирую напрямую через getState() и селекторы, без рендера компонентов. Там проверю всю логику: добавление нового и уже существующего товара, изменение количества, удаление (в том числе при уменьшении до 0), подсчёт итогов и работу fetchProducts (успех и ошибку). В beforeEach буду очищать localStorage и сбрасывать состояние через setState. Компоненты — через RTL + userEvent: проверяю отображение списка товаров/ошибок/загрузки, клик «В корзину», работу кнопок + / - / «Удалить» и пересчёт суммы в flyout/корзине. А сквозные переходы по роутам и реальную перезагрузку страницы не дублирую здесь — оставлю их для E2E. Theme Context: рендерю ThemeProvider с тестовым компонентом/переключателем, кликаю по кнопке и проверяю, что меняется значение темы и обновляется data-theme на <html> (document.documentElement). API продуктов: для тестов загрузки мокаю globalThis.fetch через Vitest (vi.stubGlobal / vi.spyOn), а в UI-тестах, где сам запрос не важен, просто подставляю тестовый список товаров в стор — так тесты будут быстрыми и на 100% независимыми от сети FakeStore.»
+- **Concepts explained:** Unit tests can call store actions without rendering React. RTL checks user-visible component behavior. E2E covers journeys that need a real browser: routing and reload.
+- **TODO:** Next: E2E scope and structure.
+
+## 2026-12-22 — E2E scope and structure
+
+- **Did:** Recorded Playwright scope, structure, network handling, and isolation. No new E2E specs yet.
+- **Options considered:** Which journeys to cover; page-object helpers vs inline selectors; stub FakeStore with `page.route` vs live API; how `localStorage` stays isolated. Criteria: user-visible behavior, CI reliability, what the spec proves, readability for a small suite, role-based locators. Reading: Playwright intro, Mock APIs; `docs/README.md`; `docs/TASK.md` Feature 9.
+- **Decision & justification:** Journeys — add from catalog (counter, total, flyout); change quantity and remove with totals; cart survives `/` → `/cart`; cart survives `page.reload()`; theme toggle updates the button and `data-theme` on `<html>`. Structure — «inline в спеках с семантическими локаторами (getByRole, getByText) и web-first assertions — для 5 сценариев отдельный Page Object слой избыточен, тесты и так читаются сверху вниз; в отдельный хелпер вынесу только мок-данные и настройку page.route.» Network — «stub через page.route вместо живого FakeStore API — E2E должен проверять работу нашего приложения, а не доступность внешнего сервера, плюс так CI будет быстрым и детерминированным.» Isolation — «каждый тест Playwright и так запускает в свежем контексте с пустым localStorage, так что состояние между тестами не протечёт.»
+- **Concepts explained:** E2E runs against the built app and asserts what the user sees. Stubbing the API makes the spec about the Mini-shop, not about FakeStore uptime. Playwright gives each test a fresh browser context.
+- **TODO:** Sketch components and routes, then install `zustand` and `react-router-dom` and implement the stores. Copy the Context-vs-store rationale into `README.md` before submit if Feature 6 lives there.
+
+## 2026-12-22 — App plan (routes, components, data)
+
+- **Did:** Recorded the implementation plan. Student will install `zustand` and `react-router-dom` and start `useCartStore`.
+- **Options considered:** Routes `/` and `/cart` vs a product-detail page; fetch on catalog mount vs at app start; where loading/error and the theme toggle live. Criteria: keep the Mini-shop small, match E2E journeys (`/` → `/cart`), selective subscriptions on product cards, cart snapshot so `/cart` works without waiting for products.
+- **Decision & justification:** «Маршруты: только / (каталог) и /cart (страница корзины), плюс fallback на главную или 404 для *. Отдельная страница товара здесь не нужна. Layout: Header + CartFlyout + Outlet. На /: ProductList и ProductCard (селектор на количество своего товара). На /cart: позиции, количество, удаление, очистка, итоги или пустое состояние. Загрузку вызывает страница каталога при монтировании, в useProductsStore повторный fetch не делается, если товары уже загружены или идёт загрузка. isLoading и error — в области каталога, с кнопкой «Повторить». ThemeToggle в Header, ThemeProvider ставит document.documentElement.dataset.theme через useEffect.»
+- **Concepts explained:** A layout that stays mounted keeps the flyout and header totals alive across route changes. Guarding fetch in the store avoids duplicate requests when the catalog remounts.
+- **TODO:** Student implements `useCartStore`. Open: unknown URLs — redirect home or a 404 page. Then `useProductsStore`, UI, theme, tests.
+
+## 2026-12-22 — Cart store first slice
+
+- **Did:** Student installed `zustand` and `react-router-dom`. Added `src/types/shop.ts`, `src/utils/safeStorage.ts`, and `src/store/useCartStore.ts` (immutable cart actions, derived total selectors, `persist` with `partialize` for `items`). `pnpm lint`, `pnpm format`, and `pnpm build` pass. Review found `updateQuantity` can keep an item at quantity `0` after `Math.floor` (e.g. `0.5`); storage checks the persist envelope and that `items` is an array, but not each item’s fields.
+- **Options considered:** Already decided: Zustand, cart snapshot items, derived totals, `persist` + `partialize`.
+- **Decision & justification:** Implemented the cart store from the earlier logged choices (Zustand, snapshot items, derived totals, persist only `items`). Review comments on `updateQuantity` and storage validation are still open.
+- **Concepts explained:** `createJSONStorage` expects `StateStorage.getItem` to return the raw string; persist rehydrates whatever shape is stored. `Math.floor` after a `quantity <= 0` check can still produce `0`.
+- **TODO:** Student decides whether to tighten `updateQuantity` and item-shape checks, then cart-store tests vs `useProductsStore`. Unknown-URL fallback still open.
+
+## 2026-12-22 — Cart store review fixes
+
+- **Did:** Student updated `updateQuantity` and simplified `safeStorage`. Lint, format, and build pass.
+- **Options considered:** Floor after the `<= 0` check vs floor first; full item-shape validation vs JSON-only guard.
+- **Decision & justification:** «По updateQuantity: округляю через Math.floor (плюс проверка Number.isFinite) до проверки <= 0 — дробные количества в корзине не нужны, так что 0.5 честно удаляет товар. По safeStorage: убрал лишнюю ручную валидацию каждого поля (по принципу KISS для мини-шопа это перебор) и оставил только защиту от невалидного JSON через try/catch, чтобы приложение не падало при старте.»
+- **Concepts explained:** Checking `Math.floor(quantity) <= 0` removes fractional values below 1. A JSON parse guard stops a startup crash; it does not prove that hydrated `items` match `CartItem`.
+- **TODO:** Next slice: `useProductsStore`. Cart-store unit tests still pending. Unknown-URL fallback still open.
+
+## 2026-12-22 — Products store
+
+- **Did:** Student added `src/store/useProductsStore.ts` and `src/utils/toProduct.ts`. No persist. Lint, format, and build pass. Store is not wired into UI yet.
+- **Options considered:** Guard on `isLoading` / existing products vs also blocking on `error`; mapping API objects in the store vs a helper; persist products vs keep them in memory.
+- **Decision & justification:** «Проверяет только if (isLoading || products.length > 0) return. При ошибке isLoading сбрасывается в false, products остаётся пустым, а в error пишется сообщение — так как guard не блокирует по error, кнопка «Повторить» спокойно запускает fetchProducts заново (и перед запросом сбрасывает error: null). isLoading: true ставится до await fetch, чтобы в StrictMode не улетало два запроса подряд. В toProduct берутся только поля Product (лишний rating отбрасывается), без any.»
+- **Concepts explained:** An async store action should flip `isLoading` before `await`, otherwise two callers can both pass the guard. Retry works only if the guard does not treat `error` as a stop condition. Mapping `unknown` keeps `any` out of the store.
+- **TODO:** Next: ThemeContext, or catalog UI so `fetchProducts` actually runs. Store unit tests still pending. Unknown-URL fallback still open.
