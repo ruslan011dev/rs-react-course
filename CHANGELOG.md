@@ -111,3 +111,27 @@
 - **Decision & justification:** Student implemented the catalog from the earlier plan (fetch on catalog mount, loading/error/Retry in the catalog area, card selector on that product’s quantity). Fetch mock in the smoke test was described but is not in the current `App.test.tsx`.
 - **Concepts explained:** A card that selects only its quantity does not need the rest of the cart. Identical “Add to cart” button names need a parent `article` (or similar) when tests target one product.
 - **TODO:** Next: cart page, header summary, and flyout. Smoke test still hits the network unless `fetch` is mocked. Store/theme/component tests pending. E2E hash URLs still apply.
+
+## 2026-12-23 — Cart page and flyout
+
+- **Did:** Student added `CartItemRow`, `CartFlyout`/`CartFlyoutPanel`, and `CartPage`/`CartEmpty`. Layout shows a header cart button. Smoke test now mocks `fetch`. Lint, format, unit smoke test, and build pass. Preview: add to cart updates header to `Cart: 1 ($109.95)`; flyout + updates totals; `/cart` keeps the same items; reload keeps quantity 2 / $219.90; Clear cart shows the empty state.
+- **Options considered:** Always-open flyout vs open on header button; header subscribes to totals vs full `items`.
+- **Decision & justification:** «Flyout открывается по кнопке в шапке (Cart: N ($X.XX)), а не висит постоянно открытым — так он не мешает карточкам каталога, но счётчик и сумма всегда на виду в шапке. Кнопка flyout в шапке читает только selectTotalItems и selectTotalPrice (два примитива), а на items подписывается только внутренняя панель CartFlyoutPanel, когда она открыта.»
+- **Concepts explained:** Layout stays mounted, so header totals survive `/` ↔ `/cart`. When the flyout is open on the catalog, the same product’s − / + buttons exist both on the card and in the flyout.
+- **TODO:** Next: unit tests (store, components, theme) per the earlier plan. Coverage ≥ 80%. Then E2E. README rationale for Feature 6 still optional if it stays in CHANGELOG.
+
+## 2026-12-23 — Cart store unit tests
+
+- **Did:** Student added `src/store/useCartStore.test.ts` (actions, quantity edge cases, selectors, persist write, `safeStorage` invalid JSON). Updated `App.test.tsx` to reset cart/`localStorage` and wait for the mocked fetch. Lint, format, and 8 unit tests pass. `pnpm coverage`: statements 63.75%, lines 65.07% — below the 80% bar until more tests exist. Cart store statements/lines 100%.
+- **Options considered:** Direct store tests via `getState()` vs UI-only; reset strategy for persist.
+- **Decision & justification:** Student followed the earlier unit-test plan: store logic without rendering; `beforeEach` clears `localStorage` and resets the cart store.
+- **Concepts explained:** A persist test that only checks `localStorage` after `addItem` proves a write, not that a reload rehydrates the cart. Coverage thresholds fail until UI, products, and theme tests land.
+- **TODO:** Next: `useProductsStore` tests and `ThemeContext` tests, then component tests. Coverage still below 80%.
+
+## 2026-12-23 — Products store and theme tests
+
+- **Did:** Student added `src/store/useProductsStore.test.ts` and `src/context/ThemeContext.test.tsx`. Lint, format, and 14 unit tests pass. Coverage: statements 71.14%, lines 73.01% — still below 80%. Stores are at 100% statements/lines. Uncovered UI: `ProductCard`, `CartItemRow`, `CartFlyoutPanel`, `CartPage`.
+- **Options considered:** Followed the earlier unit-test plan (store via `getState()`, theme via provider + consumer).
+- **Decision & justification:** Student implemented the planned products-store cases (success mapping, 500 / non-array / network error, duplicate-fetch guard, retry) and theme cases (initial light, toggle updates `data-theme`, `useTheme` outside provider throws).
+- **Concepts explained:** After a products fetch error, `products` stays empty so the guard does not block Retry. Theme tests can assert `document.documentElement.dataset.theme` after the provider’s `useEffect`.
+- **TODO:** UI tests for catalog/cart/flyout. Coverage still below 80%. Then E2E.
