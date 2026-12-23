@@ -87,3 +87,19 @@
 - **Decision & justification:** «Проверяет только if (isLoading || products.length > 0) return. При ошибке isLoading сбрасывается в false, products остаётся пустым, а в error пишется сообщение — так как guard не блокирует по error, кнопка «Повторить» спокойно запускает fetchProducts заново (и перед запросом сбрасывает error: null). isLoading: true ставится до await fetch, чтобы в StrictMode не улетало два запроса подряд. В toProduct берутся только поля Product (лишний rating отбрасывается), без any.»
 - **Concepts explained:** An async store action should flip `isLoading` before `await`, otherwise two callers can both pass the guard. Retry works only if the guard does not treat `error` as a stop condition. Mapping `unknown` keeps `any` out of the store.
 - **TODO:** Next: ThemeContext, or catalog UI so `fetchProducts` actually runs. Store unit tests still pending. Unknown-URL fallback still open.
+
+## 2026-12-23 — Theme context
+
+- **Did:** Student added `src/context/ThemeContext.tsx` and `src/components/ThemeToggle.tsx`. Provider is not mounted in `App` yet; no theme CSS yet. Lint, format, and build pass.
+- **Options considered:** Context value as `{ theme, toggleTheme }` vs splitting state and updater; default context value vs `null` + throw; persist theme vs session-only.
+- **Decision & justification:** «Что в value: передаю { theme, toggleTheme } вместе (обёрнуто в useMemo и useCallback). Для пары полей отдельный контекст под функцию здесь не нужен. Вызов useTheme вне провайдера: контекст создаю с null по умолчанию, а useTheme бросает явную Error. Persistence темы: не добавляю (по YAGNI) — по заданию сохранение в localStorage нужно только для корзины, поэтому тема стартует со 'light' и живёт в памяти сессии.»
+- **Concepts explained:** A new context value object each render re-renders every consumer. `useTheme` outside the provider should fail loudly. Direct DOM for theme belongs in `useEffect` on `document.documentElement`.
+- **TODO:** Wire router, layout, and screens. Mount `ThemeProvider`. Add CSS that reacts to `data-theme`. Unknown-URL fallback still open. Unit tests still pending.
+
+## 2026-12-23 — Router and layout skeleton
+
+- **Did:** Student added `HashRouter`, routes `/` and `/cart`, `Layout` with nav and `ThemeToggle`, placeholder pages, theme CSS, and updated the App smoke test. Lint, format, unit tests, and build pass. Preview check: Catalog ↔ Cart via nav works; theme toggle sets `data-theme` and dark background; unknown hash redirects to catalog. Direct open of `/cart` (no hash) still shows the catalog.
+- **Options considered:** Unknown URL redirect home vs 404; `HashRouter` vs `BrowserRouter`; where to mount `ThemeProvider`.
+- **Decision & justification:** «Поставил редирект `<Navigate to="/" replace />` — для двух страниц это проще (KISS/YAGNI). Использовал HashRouter, чтобы перезагрузка работала без 404 и на vite preview, и при деплое на статический хостинг. ThemeProvider поставил в App.tsx над Routes, чтобы и Layout, и страницы читали контекст, а в тестах можно было оборачивать App в MemoryRouter.»
+- **Concepts explained:** `HashRouter` reads the URL hash (`#/cart`), not the path (`/cart`). Layout stays mounted across routes. `MemoryRouter` in unit tests replaces the app router.
+- **TODO:** Next: catalog UI (`fetchProducts`, loading/error/retry, product cards). Cart badge/flyout still missing from layout. Store/theme tests pending. E2E must account for hash URLs if they open `/cart` directly.
