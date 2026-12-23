@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { CartFlyout } from './CartFlyout/CartFlyout';
 import { ThemeToggle } from './ThemeToggle';
 
 export function Layout() {
@@ -26,6 +27,7 @@ export function Layout() {
           </nav>
         </div>
         <div className="header-actions">
+          <CartFlyout />
           <ThemeToggle />
         </div>
       </header>

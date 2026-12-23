@@ -103,3 +103,11 @@
 - **Decision & justification:** «Поставил редирект `<Navigate to="/" replace />` — для двух страниц это проще (KISS/YAGNI). Использовал HashRouter, чтобы перезагрузка работала без 404 и на vite preview, и при деплое на статический хостинг. ThemeProvider поставил в App.tsx над Routes, чтобы и Layout, и страницы читали контекст, а в тестах можно было оборачивать App в MemoryRouter.»
 - **Concepts explained:** `HashRouter` reads the URL hash (`#/cart`), not the path (`/cart`). Layout stays mounted across routes. `MemoryRouter` in unit tests replaces the app router.
 - **TODO:** Next: catalog UI (`fetchProducts`, loading/error/retry, product cards). Cart badge/flyout still missing from layout. Store/theme tests pending. E2E must account for hash URLs if they open `/cart` directly.
+
+## 2026-12-23 — Catalog page
+
+- **Did:** Student added co-located catalog UI: `CatalogPage`, `ProductList`, `ProductCard`, `src/styles/base.css`. Catalog fetches products on mount, shows loading/error/Retry, and cards can add/change quantity via the cart store. Lint, format, unit smoke test, and build pass. Preview: 20 products load; Add to cart switches that card to − / quantity / +; other cards stay on Add to cart; − at quantity 1 removes the item. `src/App.test.tsx` still has no `fetch` mock.
+- **Options considered:** Co-located component folders vs flat files; card subscribes to `selectItemQuantity(id)` vs the whole cart.
+- **Decision & justification:** Student implemented the catalog from the earlier plan (fetch on catalog mount, loading/error/Retry in the catalog area, card selector on that product’s quantity). Fetch mock in the smoke test was described but is not in the current `App.test.tsx`.
+- **Concepts explained:** A card that selects only its quantity does not need the rest of the cart. Identical “Add to cart” button names need a parent `article` (or similar) when tests target one product.
+- **TODO:** Next: cart page, header summary, and flyout. Smoke test still hits the network unless `fetch` is mocked. Store/theme/component tests pending. E2E hash URLs still apply.
