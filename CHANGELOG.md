@@ -135,3 +135,19 @@
 - **Decision & justification:** Student implemented the planned products-store cases (success mapping, 500 / non-array / network error, duplicate-fetch guard, retry) and theme cases (initial light, toggle updates `data-theme`, `useTheme` outside provider throws).
 - **Concepts explained:** After a products fetch error, `products` stays empty so the guard does not block Retry. Theme tests can assert `document.documentElement.dataset.theme` after the provider’s `useEffect`.
 - **TODO:** UI tests for catalog/cart/flyout. Coverage still below 80%. Then E2E.
+
+## 2026-12-24 — UI unit tests and coverage
+
+- **Did:** Student added `ProductCard.test.tsx`, `CartFlyout.test.tsx`, `CartPage.test.tsx`, and `CatalogPage.test.tsx`. Lint, format, 21 unit tests, coverage, and build pass. Coverage: statements 98.65%, lines 98.41%, branches 90.47%.
+- **Options considered:** Followed the earlier unit-test plan (RTL + userEvent; reset stores and `localStorage`; mock `fetch` on catalog).
+- **Decision & justification:** Student implemented UI cases for empty/open/close flyout, quantity/remove/clear on cart page and flyout, catalog loading/list/error/Retry, and ProductCard add/quantity/remove-at-zero.
+- **Concepts explained:** `within(panel)` scopes queries when the same button names exist in more than one place. Catalog tests wait for async UI with `findBy*` after a mocked fetch.
+- **TODO:** E2E journeys (Feature 9). Remember HashRouter: `/cart` without hash is not the cart page. Feature 6 rationale can stay in CHANGELOG or also go to README. Deploy link still needed for the PR.
+
+## 2026-12-24 — Playwright E2E
+
+- **Did:** Student added `e2e/mockProducts.ts`, updated the smoke spec, and wrote five journeys in `e2e/shop.spec.ts`. Lint, format, 21 unit tests, coverage, harness check, and `pnpm e2e` (6/6) pass. Specs use `page.route`, role locators, `/#/cart` for HashRouter, and reload persistence.
+- **Options considered:** Followed the earlier E2E plan (inline specs, stub FakeStore, Playwright context isolation).
+- **Decision & justification:** Student implemented the five planned journeys: add to cart with header/flyout; quantity and remove with totals; cart survives navigation to `/#/cart`; cart survives `page.reload()`; theme toggle updates the button and `data-theme`.
+- **Concepts explained:** HashRouter needs the hash in the URL (`/#/cart`). `page.route` must be set before `goto`. Duplicate − / + buttons are scoped with `article` or the flyout complementary landmark.
+- **TODO:** Commit and push the E2E files if they are still local. Deploy the app and put the live link in the PR into `state-management`. Feature 6 rationale is already in this log.
