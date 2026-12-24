@@ -151,3 +151,11 @@
 - **Decision & justification:** Student implemented the five planned journeys: add to cart with header/flyout; quantity and remove with totals; cart survives navigation to `/#/cart`; cart survives `page.reload()`; theme toggle updates the button and `data-theme`.
 - **Concepts explained:** HashRouter needs the hash in the URL (`/#/cart`). `page.route` must be set before `goto`. Duplicate − / + buttons are scoped with `article` or the flyout complementary landmark.
 - **TODO:** Commit and push the E2E files if they are still local. Deploy the app and put the live link in the PR into `state-management`. Feature 6 rationale is already in this log.
+
+## 2026-12-24 — Deploy check
+
+- **Did:** Checked the live Netlify build at `https://rs-react-course-ie9l.netlify.app/#/`. Catalog loaded 20 products from FakeStore; add to cart updated the header; `/#/cart` showed the item; reload kept the cart; theme toggled and reset to light after reload. E2E commit `a241f2a` is on the branch.
+- **Options considered:** Deploy was a task requirement, not a library choice.
+- **Decision & justification:** Student deployed to Netlify and shared the live URL.
+- **Concepts explained:** A live static host must serve JS/CSS from the site root (or the configured base) and HashRouter routes via `#/cart`.
+- **TODO:** Open the PR from `state-management_ruslan011dev` into `state-management` and put the live link in the PR description.
